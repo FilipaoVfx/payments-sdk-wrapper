@@ -3,6 +3,7 @@ import {
   Keypair,
   Operation,
   TransactionBuilder,
+  xdr,
 } from '@stellar/stellar-sdk';
 import { OpenPaymentsClient } from '../client';
 import { mapStellarError, ValidationError } from '../errors';
@@ -49,27 +50,26 @@ export class PaymentsResource {
         ? Asset.native()
         : new Asset(payload.currency, payload.issuer ?? sourcePublicKey);
 
-    let operation: Operation;
+    let operation: xdr.Operation;
 
     if (payload.strictSend) {
-      // PathPaymentStrictSend: specify exact destination amount
+      // PathPaymentStrictSend: send an exact amount; destination receives at least destMin
       operation = Operation.pathPaymentStrictSend({
         sendAsset: asset,
         sendAmount: payload.amount.toString(),
         destination: payload.destination,
         destAsset: Asset.native(),
         destMin: payload.amount.toString(),
-      }) as unknown as Operation;
+      });
     } else if (payload.strictReceive) {
-      // PathPaymentStrictReceive: specify exact source amount
+      // PathPaymentStrictReceive: destination receives an exact amount; source sends at most sendMax
       operation = Operation.pathPaymentStrictReceive({
         sendAsset: asset,
-        sendAmount: payload.amount.toString(),
+        sendMax: (payload.amount * 1.1).toString(),
         destination: payload.destination,
         destAsset: Asset.native(),
-        destMin: payload.amount.toString(),
-        sendMax: (payload.amount * 1.1).toString(),
-      }) as unknown as Operation;
+        destAmount: payload.amount.toString(),
+      });
     } else {
       // Standard payment
       operation = Operation.payment({
