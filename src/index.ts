@@ -20,3 +20,19 @@ export { PluginRegistry } from './plugins/registry';
 export type { PaymentPlugin, PluginContext } from './plugins/types';
 export type { PaymentRequest, PaymentResponse, BatchPaymentResponse } from './types';
 export type { WebhookListenerConfig, PaymentWebhookPayload } from './webhooks/webhook-listener';
+export { PaymentStream } from './streams/payment-stream';
+export { PaymentFailureReason, StreamCloseReason } from './streams/types';
+export type {
+  PaymentStreamEvent,
+  PaymentStreamEventMap,
+  PaymentStreamOptions,
+  PaymentPendingEvent,
+  PaymentCompletedEvent,
+  PaymentFailedEvent,
+  StreamReconnectingEvent,
+  StreamErrorEvent,
+  StreamClosedEvent,
+  WatchAccountOptions,
+  WatchPaymentOptions,
+  PaymentOperationRecord,
+} from './streams/types';

@@ -8,6 +8,8 @@ import {
 import { OpenPaymentsClient } from '../client';
 import { mapStellarError, ValidationError } from '../errors';
 import { PluginRegistry } from '../plugins/registry';
+import { PaymentStream } from '../streams/payment-stream';
+import { WatchAccountOptions, WatchPaymentOptions } from '../streams/types';
 import { PaymentRequest, PaymentResponse, BatchPaymentResponse } from '../types';
 import { validatePaymentRequest } from '../validation';
 
@@ -18,6 +20,23 @@ export class PaymentsResource {
     private client: OpenPaymentsClient,
     private plugins: PluginRegistry = new PluginRegistry(),
   ) {}
+
+  /**
+   * Subscribe to real-time payment updates for an account via Horizon SSE.
+   * Emits `payment.completed` for each observed payment; auto-reconnects with
+   * exponential back-off. Call `stream.close()` when done.
+   */
+  watchAccount(account: string, options?: WatchAccountOptions): PaymentStream {
+    return PaymentStream.forAccount(this.client.server, account, options);
+  }
+
+  /**
+   * Watch a single transaction until it reaches a terminal state
+   * (`payment.completed` / `payment.failed`), then the stream closes itself.
+   */
+  watchPayment(transactionHash: string, options?: WatchPaymentOptions): PaymentStream {
+    return PaymentStream.forTransaction(this.client.server, transactionHash, options);
+  }
 
   async create(payload: PaymentRequest): Promise<PaymentResponse> {
     validatePaymentRequest(payload);

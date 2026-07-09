@@ -1,6 +1,7 @@
 import { Account, Keypair } from '@stellar/stellar-sdk';
 import { OpenPaymentsClient } from '../../src/client';
 import { PaymentsResource } from '../../src/resources/payments';
+import { PaymentSDKError } from '../../src/errors';
 import { PluginRegistry } from '../../src/plugins/registry';
 import { PaymentPlugin, PluginContext } from '../../src/plugins/types';
 
@@ -224,7 +225,10 @@ describe('PaymentsResource plugin lifecycle (create)', () => {
 
     expect(plugin.onError).toHaveBeenCalledTimes(1);
     const ctx: PluginContext = plugin.onError.mock.calls[0][0];
-    expect(ctx.error).toBe(networkError);
+    // Since #53 the SDK normalizes errors via mapStellarError before the
+    // onError hook; the original error is preserved as `cause`.
+    expect(ctx.error).toBeInstanceOf(PaymentSDKError);
+    expect((ctx.error as PaymentSDKError).cause).toBe(networkError);
   });
 
   it('does not call onSuccess on failure', async () => {

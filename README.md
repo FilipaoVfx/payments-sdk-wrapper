@@ -80,6 +80,49 @@ try {
 }
 ```
 
+## 📡 Real-time Payment Streaming
+
+Subscribe to payment status updates over Horizon's native SSE feed — no
+polling. Streams auto-reconnect with configurable exponential back-off and
+resume from the last seen cursor so no events are lost.
+
+```typescript
+import { OpenPaymentsClient, PaymentFailureReason } from 'payments-sdk-wrapper';
+
+const client = new OpenPaymentsClient();
+
+// Watch every payment involving an account (runs until close()):
+const accountStream = client.payments.watchAccount('GA7QY...VSGZ');
+
+accountStream.on('payment.completed', (ev) => {
+  console.log('Payment observed:', ev.transactionHash, ev.record?.type);
+});
+accountStream.on('stream.reconnecting', (ev) => {
+  console.log(`Reconnecting (attempt ${ev.attempt}/${ev.maxRetries}) in ${ev.delayMs}ms`);
+});
+
+// Watch a single transaction until it reaches a terminal state:
+const txStream = client.payments.watchPayment('abc123...', {
+  sourceAccount: 'GA7QY...VSGZ', // optional: narrows the SSE feed
+  timeoutMs: 60_000,             // optional: resolve TIMEOUT if never seen
+});
+
+txStream.on('payment.completed', (ev) => console.log('Confirmed:', ev.transactionHash));
+txStream.on('payment.failed', (ev) => {
+  if (ev.reason === PaymentFailureReason.TRANSACTION_FAILED) {
+    console.error('Transaction failed on-ledger');
+  }
+});
+
+// Tear down when done:
+accountStream.close();
+```
+
+Events: `payment.pending`, `payment.completed`, `payment.failed`,
+`stream.reconnecting`, `stream.error`, `stream.closed` — all payloads fully
+typed (`PaymentStreamEventMap`). Back-off options: `initialDelayMs`,
+`maxDelayMs`, `maxRetries`. Full spec: [`specs/105-payment-stream/`](./specs/105-payment-stream/spec.md).
+
 ## 🤝 Contributing
 We welcome contributions from the community! Please read our [Contributing Guidelines](./CONTRIBUTING.md) to get started. Before submitting a Pull Request, ensure that you have reviewed our [Code of Conduct](./CODE_OF_CONDUCT.md).
 
