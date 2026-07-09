@@ -10,13 +10,15 @@ jest.mock('@stellar/stellar-sdk', () => ({
       secret,
     })),
   },
-  Operation: { payment: jest.fn((opts: unknown) => ({ type: 'payment', ...opts })) },
+  Operation: {
+    payment: jest.fn((opts: Record<string, unknown>) => ({ type: 'payment', ...opts })),
+  },
   TransactionBuilder: jest.fn().mockImplementation(() => ({
     addOperation: jest.fn().mockReturnThis(),
     setTimeout: jest.fn().mockReturnThis(),
     build: jest.fn().mockReturnValue({
       sign: jest.fn(),
-    })),
+    }),
   })),
   Memo: jest.fn(),
 }));

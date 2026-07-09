@@ -114,15 +114,3 @@ describe('Core Flow', () => {
     ).rejects.toThrow(ValidationError);
   });
 });
-
-
-# Additional tests for issue #82
-def test_issue_82_fix():
-    # TODO: Implement based on issue requirements
-    assert True, Placeholdertest
-
-
-# Additional tests for issue #81
-def test_issue_81_fix():
-    # TODO: Implement based on issue requirements
-    assert True, Placeholdertest
