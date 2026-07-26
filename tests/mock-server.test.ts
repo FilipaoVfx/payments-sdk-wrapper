@@ -41,7 +41,7 @@ describe('MockServer', () => {
 
     const res = await fetch(`${server.url}accounts/GABC123`);
     expect(res.status).toBe(500);
-    const body = await res.json();
+    const body = (await res.json()) as { error?: string };
     expect(body.error).toBe('Internal Server Error');
   });
 
@@ -93,7 +93,8 @@ describe('MockServer', () => {
 
   it('supports custom prefix', async () => {
     server = await createMockServer({ prefix: '/api/v1/' });
-    const res = await fetch(`${server.url}api/v1/accounts/GABC`);
+    // server.url already includes the prefix
+    const res = await fetch(`${server.url}accounts/GABC`);
     expect(res.status).toBe(200);
   });
 });

@@ -3,10 +3,13 @@ import {
   Keypair,
   Operation,
   TransactionBuilder,
+  xdr,
 } from '@stellar/stellar-sdk';
 import { OpenPaymentsClient } from '../client';
 import { mapStellarError, ValidationError } from '../errors';
 import { PluginRegistry } from '../plugins/registry';
+import { PaymentStream } from '../streams/payment-stream';
+import { WatchAccountOptions, WatchPaymentOptions } from '../streams/types';
 import { PaymentRequest, PaymentResponse, BatchPaymentResponse } from '../types';
 import { validatePaymentRequest } from '../validation';
 
@@ -17,6 +20,23 @@ export class PaymentsResource {
     private client: OpenPaymentsClient,
     private plugins: PluginRegistry = new PluginRegistry(),
   ) {}
+
+  /**
+   * Subscribe to real-time payment updates for an account via Horizon SSE.
+   * Emits `payment.completed` for each observed payment; auto-reconnects with
+   * exponential back-off. Call `stream.close()` when done.
+   */
+  watchAccount(account: string, options?: WatchAccountOptions): PaymentStream {
+    return PaymentStream.forAccount(this.client.server, account, options);
+  }
+
+  /**
+   * Watch a single transaction until it reaches a terminal state
+   * (`payment.completed` / `payment.failed`), then the stream closes itself.
+   */
+  watchPayment(transactionHash: string, options?: WatchPaymentOptions): PaymentStream {
+    return PaymentStream.forTransaction(this.client.server, transactionHash, options);
+  }
 
   async create(payload: PaymentRequest): Promise<PaymentResponse> {
     validatePaymentRequest(payload);
@@ -49,27 +69,26 @@ export class PaymentsResource {
         ? Asset.native()
         : new Asset(payload.currency, payload.issuer ?? sourcePublicKey);
 
-    let operation: Operation;
+    let operation: xdr.Operation;
 
     if (payload.strictSend) {
-      // PathPaymentStrictSend: specify exact destination amount
+      // PathPaymentStrictSend: send an exact amount; destination receives at least destMin
       operation = Operation.pathPaymentStrictSend({
         sendAsset: asset,
         sendAmount: payload.amount.toString(),
         destination: payload.destination,
         destAsset: Asset.native(),
         destMin: payload.amount.toString(),
-      }) as unknown as Operation;
+      });
     } else if (payload.strictReceive) {
-      // PathPaymentStrictReceive: specify exact source amount
+      // PathPaymentStrictReceive: destination receives an exact amount; source sends at most sendMax
       operation = Operation.pathPaymentStrictReceive({
         sendAsset: asset,
-        sendAmount: payload.amount.toString(),
+        sendMax: (payload.amount * 1.1).toString(),
         destination: payload.destination,
         destAsset: Asset.native(),
-        destMin: payload.amount.toString(),
-        sendMax: (payload.amount * 1.1).toString(),
-      }) as unknown as Operation;
+        destAmount: payload.amount.toString(),
+      });
     } else {
       // Standard payment
       operation = Operation.payment({
